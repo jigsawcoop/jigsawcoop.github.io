@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rompecabezas – Técnica Jigsaw</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f0f4f8;
+      --surface: #ffffff;
+      --text: #1a2e4a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 4px 20px rgba(0,0,0,0.08);
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+    .app-header {
+      background: linear-gradient(135deg, #1a2e4a 0%, #2d4a7a 100%);
+      color: white;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.2);
+    }
+    .app-header h1 { font-size: 1.5rem; font-weight: 700; }
+    .app-header p  { font-size: 0.85rem; opacity: 0.75; margin-top: 0.15rem; }
+    .header-text { flex: 1; min-width: 0; }
+
+    /* ── Language selector ───────────────────────────────────── */
+    .lang-selector { display: flex; gap: 0.25rem; flex-shrink: 0; }
+    .lang-btn {
+      padding: 0.22rem 0.52rem;
+      border: 1.5px solid rgba(255,255,255,.3);
+      border-radius: 5px;
+      background: transparent;
+      color: rgba(255,255,255,.6);
+      font-size: 0.72rem; font-weight: 700;
+      cursor: pointer; transition: all 0.15s;
+      font-family: inherit; letter-spacing: 0.04em;
+    }
+    .lang-btn:hover { background: rgba(255,255,255,.15); color: white; }
+    .lang-btn.active { background: rgba(255,255,255,.22); color: white; border-color: rgba(255,255,255,.75); }
+
+    /* ── Info link ───────────────────────────────────────────── */
+    .info-link {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,.35);
+      color: rgba(255,255,255,.65); font-size: 0.8rem; font-weight: 700;
+      text-decoration: none; flex-shrink: 0; transition: all 0.15s;
+    }
+    .info-link:hover { background: rgba(255,255,255,.15); color: white; border-color: rgba(255,255,255,.75); }
+
+    /* ── Layout ──────────────────────────────────────────────── */
+    .container { max-width: 1280px; margin: 0 auto; padding: 1.75rem 2rem; }
+
+    /* ── Screens ─────────────────────────────────────────────── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── Cards / Forms ───────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      font-size: 1.05rem; font-weight: 700;
+      margin-bottom: 1.1rem;
+      display: flex; align-items: center; gap: 0.5rem;
+      color: var(--text);
+    }
+    .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    label {
+      display: block; font-size: 0.8rem; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.04em; margin-bottom: 0.4rem;
+    }
+    .label-note { font-weight: 400; text-transform: none; }
+    textarea, input[type="text"], input[type="number"] {
+      width: 100%; padding: 0.65rem 0.85rem;
+      border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 0.95rem; color: var(--text);
+      background: #f8fafc; transition: border-color 0.18s;
+    }
+    textarea:focus, input:focus { outline: none; border-color: #4a90e2; background: white; }
+    textarea { resize: vertical; min-height: 180px; }
+    .form-row { margin-bottom: 1rem; }
+
+    /* ── Subtopic inputs ─────────────────────────────────────── */
+    .subtopics-list { display: flex; flex-direction: column; gap: 0.45rem; }
+    .subtopic-item { display: flex; align-items: center; gap: 0.5rem; }
+    .subtopic-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+    .subtopic-item input { flex: 1; }
+
+    /* ── Number stepper ──────────────────────────────────────── */
+    .number-control { display: flex; align-items: center; gap: 0.5rem; }
+    .number-control input { width: 70px; text-align: center; }
+
+    /* ── Buttons ─────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.65rem 1.3rem;
+      border: none; border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; transition: all 0.18s; white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary  { background: linear-gradient(135deg,#1a2e4a,#2d4a7a); color: white; }
+    .btn-primary:hover { box-shadow: 0 4px 14px rgba(26,46,74,.35); transform: translateY(-1px); }
+    .btn-success  { background: linear-gradient(135deg,#1e8449,#27ae60); color: white; }
+    .btn-success:hover { box-shadow: 0 4px 14px rgba(30,132,73,.3); transform: translateY(-1px); }
+    .btn-secondary { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
+    .btn-secondary:hover { background: #f1f5f9; }
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.82rem; }
+    .btn-lg { padding: 0.9rem 2.2rem; font-size: 1.05rem; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+
+    /* ── Error ───────────────────────────────────────────────── */
+    .error-msg { color: #c53030; font-size: 0.85rem; margin-top: 0.6rem; }
+
+    /* ── Setup action ────────────────────────────────────────── */
+    .setup-action { margin-top: 1.75rem; text-align: center; }
+    .setup-meta { font-size: 0.82rem; color: var(--text-muted); margin-top: 0.5rem; }
+
+    /* ── Phase stepper ───────────────────────────────────────── */
+    .phase-bar {
+      background: var(--surface); border-radius: var(--radius);
+      padding: 1rem 1.5rem; box-shadow: var(--shadow);
+      margin-bottom: 1.5rem;
+      display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+    }
+    .phase-steps { display: flex; align-items: center; gap: 0.4rem; flex: 1; min-width: 0; }
+    .phase-step {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.55rem 1rem; border-radius: var(--radius-sm);
+      cursor: pointer; transition: all 0.2s;
+      font-size: 0.88rem; font-weight: 600;
+      border: 1.5px solid transparent; flex: 1; min-width: 0;
+    }
+    .phase-step:hover { background: #f1f5f9; }
+    .phase-step.active { background: #1a2e4a; color: white; border-color: #1a2e4a; }
+    .phase-step.done { background: #ecfdf5; color: #166534; border-color: #bbf7d0; }
+    .phase-num {
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 800;
+      background: rgba(255,255,255,.18); flex-shrink: 0;
+    }
+    .phase-step:not(.active) .phase-num { background: rgba(0,0,0,.1); }
+    .phase-step.done .phase-num { background: #bbf7d0; color: #166534; }
+    .phase-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .phase-arrow { color: var(--border); font-size: 1.1rem; flex-shrink: 0; }
+
+    /* ── Timer ───────────────────────────────────────────────── */
+    .timer-wrap {
+      display: flex; align-items: center; gap: 0.5rem;
+      background: #f8fafc; border-radius: var(--radius-sm);
+      padding: 0.4rem 0.75rem; border: 1.5px solid var(--border);
+    }
+    .timer-display {
+      font-size: 1.4rem; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      min-width: 5.2ch; text-align: center; transition: color 0.3s;
+    }
+    .timer-display.warn   { color: #d97706; }
+    .timer-display.danger { color: #dc2626; }
+    .timer-display.done   { color: #dc2626; animation: pulse 0.5s ease-in-out infinite alternate; }
+    @keyframes pulse { to { opacity: 0.5; } }
+    .timer-sep { color: var(--text-muted); font-size: 0.8rem; }
+    #timer-minutes { width: 52px; text-align: center; padding: 0.35rem 0.5rem; font-size: 0.9rem; }
+
+    /* ── Content area ────────────────────────────────────────── */
+    .content-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;
+    }
+    .content-title { font-size: 1.25rem; font-weight: 800; }
+    .content-subtitle { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.2rem; }
+
+    /* ── Legend ──────────────────────────────────────────────── */
+    .legend { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 1.25rem; align-items: center; }
+    .legend-label { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-right: 0.25rem; }
+    .legend-item {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.7rem; border-radius: 20px;
+      font-size: 0.82rem; font-weight: 600;
+    }
+    .legend-pip { width: 10px; height: 10px; border-radius: 50%; }
+
+    /* ── Info banner ─────────────────────────────────────────── */
+    .info-banner {
+      background: #eff6ff; border: 1.5px solid #bfdbfe;
+      border-radius: var(--radius-sm);
+      padding: 0.7rem 1rem; font-size: 0.85rem; color: #1e40af;
+      margin-bottom: 1.25rem;
+    }
+
+    /* ── Groups grid ─────────────────────────────────────────── */
+    .groups-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
+
+    /* ── Group card ──────────────────────────────────────────── */
+    .group-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; transition: transform 0.15s; }
+    .group-card:hover { transform: translateY(-2px); }
+    .group-card-head {
+      padding: 0.7rem 1rem; color: white;
+      font-weight: 700; font-size: 0.9rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .group-card-head .count { font-size: 0.75rem; font-weight: 500; opacity: 0.8; }
+    .group-card-body { padding: 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; }
+
+    /* ── Student chip ────────────────────────────────────────── */
+    .student-chip {
+      display: flex; align-items: flex-start; gap: 0.55rem;
+      padding: 0.45rem 0.65rem; border-radius: var(--radius-sm);
+      font-size: 0.88rem; font-weight: 500; border-left: 3px solid transparent;
+    }
+    .student-chip svg { flex-shrink: 0; margin-top: 1px; }
+    .chip-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.18rem; }
+    .chip-badges { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+    .student-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+    .student-badge { font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.45rem; border-radius: 20px; white-space: nowrap; flex-shrink: 0; }
+
+    /* ── Action bar ──────────────────────────────────────────── */
+    .action-bar { display: flex; gap: 0.75rem; margin-top: 1.75rem; flex-wrap: wrap; }
+
+    /* ── Animations ──────────────────────────────────────────── */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .anim { animation: fadeUp 0.28s ease-out; }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 760px) {
+      .setup-grid { grid-template-columns: 1fr; }
+      .container { padding: 1rem; }
+      .phase-arrow { display: none; }
+      .phase-steps { flex-direction: column; align-items: stretch; gap: 0.3rem; }
+      .phase-bar { flex-direction: column; align-items: stretch; }
+      .timer-wrap { justify-content: center; }
+      .app-header { flex-wrap: wrap; }
+    }
+
+    /* ── Print ───────────────────────────────────────────────── */
+    @media print {
+      body { background: white; }
+      .app-header, .phase-bar, .action-bar, .info-banner,
+      .content-header .btn, #btn-shuffle { display: none !important; }
+      .container { padding: 0; max-width: 100%; }
+      .groups-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+      .group-card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════ HEADER -->
+<header class="app-header">
+  <svg width="44" height="44" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0">
+    <path d="M10,10 L40,10 C40,2 44,0 50,0 C56,0 60,2 60,10 L90,10 L90,40 C98,40 100,44 100,50 C100,56 98,60 90,60 L90,90 L60,90 C60,98 56,100 50,100 C44,100 40,98 40,90 L10,90 L10,60 C2,60 0,56 0,50 C0,44 2,40 10,40 Z" fill="rgba(255,255,255,0.25)"/>
+    <text x="50" y="57" font-size="38" text-anchor="middle" dominant-baseline="middle">🧩</text>
+  </svg>
+  <div class="header-text">
+    <h1 data-i18n="title"></h1>
+    <p data-i18n="subtitle"></p>
+  </div>
+  <a class="info-link" href="https://metact.github.io/?t=metac_035" target="_blank" rel="noopener" data-i18n-title="linkInfo">?</a>
+  <div class="lang-selector">
+    <button class="lang-btn" data-lang="es" onclick="applyLang('es')">ES</button>
+    <button class="lang-btn" data-lang="ca" onclick="applyLang('ca')">CA</button>
+    <button class="lang-btn" data-lang="ga" onclick="applyLang('ga')">GA</button>
+    <button class="lang-btn" data-lang="eu" onclick="applyLang('eu')">EU</button>
+    <button class="lang-btn" data-lang="en" onclick="applyLang('en')">EN</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ════════════════════════════════════════════ SETUP SCREEN -->
+  <div id="screen-setup" class="screen active">
+    <div class="setup-grid">
+
+      <!-- Students -->
+      <div class="card">
+        <h2 data-i18n="cardStudents"></h2>
+        <div class="form-row">
+          <label data-i18n="labelStudentsInput"></label>
+          <textarea id="students-input"></textarea>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span id="student-count" style="font-size:0.82rem;color:var(--text-muted)"></span>
+          <button class="btn btn-secondary btn-sm" data-i18n="btnLoadExample" onclick="loadExample()"></button>
+        </div>
+      </div>
+
+      <!-- Subtopics -->
+      <div class="card">
+        <h2 data-i18n="cardSubtopics"></h2>
+        <div class="form-row">
+          <label>
+            <span data-i18n="labelSubtopicCount"></span>
+            <span class="label-note" data-i18n="labelSubtopicCountNote"></span>
+          </label>
+          <div class="number-control">
+            <button class="btn btn-secondary btn-sm" onclick="changeSubCount(-1)">−</button>
+            <input type="number" id="subtopic-count" value="4" min="2" max="6" onchange="clampSubCount()">
+            <button class="btn btn-secondary btn-sm" onclick="changeSubCount(1)">+</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label data-i18n="labelSubtopicNames"></label>
+          <div id="subtopics-list" class="subtopics-list"></div>
+        </div>
+        <div class="form-row" style="margin-top:1.1rem">
+          <label data-i18n="labelTopicName"></label>
+          <input type="text" id="topic-name" data-i18n-ph="placeholderTopicName">
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-action">
+      <div id="setup-error" class="error-msg" style="display:none"></div>
+      <button class="btn btn-primary btn-lg" data-i18n="btnCreateGroups" onclick="createGroups()"></button>
+      <div id="setup-meta" class="setup-meta"></div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════ MAIN SCREEN -->
+  <div id="screen-main" class="screen">
+
+    <!-- Phase bar -->
+    <div class="phase-bar">
+      <div class="phase-steps">
+        <div class="phase-step" id="step-0" onclick="goToPhase(0)">
+          <span class="phase-num">1</span>
+          <span class="phase-label" data-i18n="phase0label"></span>
+        </div>
+        <span class="phase-arrow">›</span>
+        <div class="phase-step" id="step-1" onclick="goToPhase(1)">
+          <span class="phase-num">2</span>
+          <span class="phase-label" data-i18n="phase1label"></span>
+        </div>
+        <span class="phase-arrow">›</span>
+        <div class="phase-step" id="step-2" onclick="goToPhase(2)">
+          <span class="phase-num">3</span>
+          <span class="phase-label" data-i18n="phase2label"></span>
+        </div>
+      </div>
+      <div class="timer-wrap">
+        <span class="timer-sep">⏱</span>
+        <input type="number" id="timer-minutes" value="10" min="1" max="99" oninput="resetTimerDisplay()">
+        <span class="timer-sep" data-i18n="timerMin"></span>
+        <button class="btn btn-secondary btn-sm" id="btn-play" onclick="startTimer()" data-i18n-title="timerStart">▶</button>
+        <button class="btn btn-secondary btn-sm" id="btn-stop" onclick="stopTimer()" data-i18n-title="timerStop">■</button>
+        <div class="timer-display" id="timer-display">10:00</div>
+      </div>
+    </div>
+
+    <div id="legend" class="legend"></div>
+    <div id="info-banner" class="info-banner"></div>
+
+    <div class="content-header">
+      <div>
+        <div class="content-title" id="content-title"></div>
+        <div class="content-subtitle" id="content-subtitle"></div>
+      </div>
+      <button id="btn-shuffle" class="btn btn-secondary btn-sm" data-i18n="btnShuffle" onclick="shuffleGroups()"></button>
+    </div>
+
+    <div id="groups-grid" class="groups-grid"></div>
+
+    <div class="action-bar">
+      <button id="btn-next" class="btn btn-primary" onclick="nextPhase()"></button>
+      <button class="btn btn-secondary" data-i18n="btnPrint" onclick="window.print()"></button>
+      <button class="btn btn-secondary" data-i18n="btnNewSession" onclick="backToSetup()"></button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Translations ──────────────────────────────────────────────────────────────
+const LANGS = {
+  es: {
+    title: 'Rompecabezas – Técnica Jigsaw',
+    subtitle: 'Aprendizaje cooperativo · Cada alumno es una pieza imprescindible',
+    cardStudents: '👥 Alumnos',
+    labelStudentsInput: 'Un nombre por línea',
+    cardSubtopics: '📚 Subtemas',
+    labelSubtopicCount: 'Número de subtemas ',
+    labelSubtopicCountNote: '(= miembros por grupo base)',
+    labelSubtopicNames: 'Nombre de cada subtema',
+    labelTopicName: 'Tema general (opcional)',
+    placeholderTopicName: 'Ej: El aparato digestivo',
+    subtopicDefault: 'Subtema {n}',
+    btnLoadExample: 'Cargar ejemplo',
+    btnCreateGroups: '🧩 Formar grupos',
+    metaDefault: 'Los grupos se forman aleatoriamente con distribución equilibrada de subtemas.',
+    metaGroups: '{g} grupo{gs} de {ns} alumnos.',
+    metaRemainder: ' {r} alumno{rs} sobrante{rs} → se añadirán como co-expertos en grupos existentes (★).',
+    errMinStudents: 'Necesitas al menos {ns} alumnos para {ns} subtemas.',
+    studentZero: '0 alumnos',
+    studentN: '{n} alumno{s}',
+    phase0label: 'Grupos base',
+    phase1label: 'Grupos de expertos',
+    phase2label: 'Vuelta al grupo base',
+    timerMin: 'min',
+    timerStart: 'Iniciar',
+    timerStop: 'Detener',
+    timerDone: '¡Tiempo!',
+    btnShuffle: '🔀 Redistribuir aleatoriamente',
+    btnNext: 'Siguiente fase →',
+    btnFinish: '✓ Finalizar sesión',
+    btnPrint: '🖨️ Imprimir vista',
+    btnNewSession: '↩ Nueva sesión',
+    phase0title: 'Grupos base',
+    phase0subtitle: 'Cada alumno recibe su subtema y trabaja su parte de forma individual',
+    phase0banner: '<strong>Fase 1 – Grupos base:</strong> reparte el material. Cada alumno prepara únicamente <em>su</em> subtema (indicado por el color de la pieza). Aún no comparten con el grupo.',
+    phase1title: 'Grupos de expertos',
+    phase1subtitle: 'Los alumnos con el mismo subtema se reúnen para profundizar y preparar su explicación',
+    phase1banner: '<strong>Fase 2 – Grupos de expertos:</strong> los alumnos del mismo color se juntan. Intercambian ideas, resuelven dudas, elaboran esquemas y preparan cómo explicárselo a sus compañeros de grupo base.',
+    phase2title: 'Vuelta al grupo base',
+    phase2subtitle: 'Cada experto enseña su parte al equipo. Juntos construyen el conocimiento completo.',
+    phase2banner: '<strong>Fase 3 – Vuelta al grupo base:</strong> cada alumno regresa a su grupo y explica lo aprendido como experto. El equipo completa así el conocimiento global del tema.',
+    groupLabel: '🏠 Grupo {n}',
+    membersLabel: '{n} miembros',
+    expertLabel: '🔬 Expertos: {name}',
+    studentsCount: '{n} alumnos',
+    baseGroupLabel: 'G.base {n}',
+    coExpertLabel: '★co-exp.',
+    linkInfo: 'Ver explicación de la técnica',
+    exampleTopic: 'El aparato digestivo',
+    exampleSubtopics: ['Boca y esófago', 'Estómago', 'Intestino delgado', 'Intestino grueso'],
+  },
+  ca: {
+    title: 'Trencaclosques – Tècnica Jigsaw',
+    subtitle: 'Aprenentatge cooperatiu · Cada alumne és una peça imprescindible',
+    cardStudents: '👥 Alumnes',
+    labelStudentsInput: 'Un nom per línia',
+    cardSubtopics: '📚 Subtemes',
+    labelSubtopicCount: 'Nombre de subtemes ',
+    labelSubtopicCountNote: '(= membres per grup base)',
+    labelSubtopicNames: 'Nom de cada subtema',
+    labelTopicName: 'Tema general (opcional)',
+    placeholderTopicName: 'Ex: El sistema digestiu',
+    subtopicDefault: 'Subtema {n}',
+    btnLoadExample: 'Carregar exemple',
+    btnCreateGroups: '🧩 Formar grups',
+    metaDefault: 'Els grups es formen aleatòriament amb distribució equilibrada de subtemes.',
+    metaGroups: '{g} grup{gs} de {ns} alumnes.',
+    metaRemainder: ' {r} alumne{rs} sobrant{rs} → s\'afegirà/n com a co-expert/s en grups existents (★).',
+    errMinStudents: 'Necessites almenys {ns} alumnes per a {ns} subtemes.',
+    studentZero: '0 alumnes',
+    studentN: '{n} alumne{s}',
+    phase0label: 'Grups base',
+    phase1label: 'Grups d\'experts',
+    phase2label: 'Tornada al grup base',
+    timerMin: 'min',
+    timerStart: 'Iniciar',
+    timerStop: 'Aturar',
+    timerDone: 'Temps!',
+    btnShuffle: '🔀 Redistribuir aleatòriament',
+    btnNext: 'Fase següent →',
+    btnFinish: '✓ Finalitzar sessió',
+    btnPrint: '🖨️ Imprimir vista',
+    btnNewSession: '↩ Nova sessió',
+    phase0title: 'Grups base',
+    phase0subtitle: 'Cada alumne rep el seu subtema i treballa la seva part de forma individual',
+    phase0banner: '<strong>Fase 1 – Grups base:</strong> reparteix el material. Cada alumne prepara únicament <em>el seu</em> subtema (indicat pel color de la peça). Encara no comparteixen amb el grup.',
+    phase1title: 'Grups d\'experts',
+    phase1subtitle: 'Els alumnes amb el mateix subtema es reuneixen per aprofundir i preparar la seva explicació',
+    phase1banner: '<strong>Fase 2 – Grups d\'experts:</strong> els alumnes del mateix color es junten. Intercanvien idees, resolen dubtes, elaboren esquemes i preparen com explicar-ho als seus companys de grup base.',
+    phase2title: 'Tornada al grup base',
+    phase2subtitle: 'Cada expert ensenya la seva part a l\'equip. Junts construeixen el coneixement complet.',
+    phase2banner: '<strong>Fase 3 – Tornada al grup base:</strong> cada alumne torna al seu grup i explica el que ha après com a expert. L\'equip completa així el coneixement global del tema.',
+    groupLabel: '🏠 Grup {n}',
+    membersLabel: '{n} membres',
+    expertLabel: '🔬 Experts: {name}',
+    studentsCount: '{n} alumnes',
+    baseGroupLabel: 'G.base {n}',
+    coExpertLabel: '★co-exp.',
+    linkInfo: 'Veure explicació de la tècnica',
+    exampleTopic: 'El sistema digestiu',
+    exampleSubtopics: ['Boca i esòfag', 'Estómac', 'Intestí prim', 'Intestí gros'],
+  },
+  ga: {
+    title: 'Crebacabezas – Técnica Jigsaw',
+    subtitle: 'Aprendizaxe cooperativa · Cada alumno é unha peza imprescindible',
+    cardStudents: '👥 Alumnos',
+    labelStudentsInput: 'Un nome por liña',
+    cardSubtopics: '📚 Subtemas',
+    labelSubtopicCount: 'Número de subtemas ',
+    labelSubtopicCountNote: '(= membros por grupo base)',
+    labelSubtopicNames: 'Nome de cada subtema',
+    labelTopicName: 'Tema xeral (opcional)',
+    placeholderTopicName: 'Ex: O aparello dixestivo',
+    subtopicDefault: 'Subtema {n}',
+    btnLoadExample: 'Cargar exemplo',
+    btnCreateGroups: '🧩 Formar grupos',
+    metaDefault: 'Os grupos fórmanse aleatoriamente cunha distribución equilibrada de subtemas.',
+    metaGroups: '{g} grupo{gs} de {ns} alumnos.',
+    metaRemainder: ' {r} alumno{rs} sobrante{rs} → engadiranse como co-expertos en grupos existentes (★).',
+    errMinStudents: 'Precisas polo menos {ns} alumnos para {ns} subtemas.',
+    studentZero: '0 alumnos',
+    studentN: '{n} alumno{s}',
+    phase0label: 'Grupos base',
+    phase1label: 'Grupos de expertos',
+    phase2label: 'Volta ao grupo base',
+    timerMin: 'min',
+    timerStart: 'Iniciar',
+    timerStop: 'Deter',
+    timerDone: '¡Tempo!',
+    btnShuffle: '🔀 Redistribuír aleatoriamente',
+    btnNext: 'Seguinte fase →',
+    btnFinish: '✓ Finalizar sesión',
+    btnPrint: '🖨️ Imprimir vista',
+    btnNewSession: '↩ Nova sesión',
+    phase0title: 'Grupos base',
+    phase0subtitle: 'Cada alumno recibe o seu subtema e traballa a súa parte de forma individual',
+    phase0banner: '<strong>Fase 1 – Grupos base:</strong> reparte o material. Cada alumno prepara unicamente <em>o seu</em> subtema (indicado pola cor da peza). Aínda non comparten co grupo.',
+    phase1title: 'Grupos de expertos',
+    phase1subtitle: 'Os alumnos co mesmo subtema reúnense para afondar e preparar a explicación',
+    phase1banner: '<strong>Fase 2 – Grupos de expertos:</strong> os alumnos da mesma cor xúntanse. Intercambian ideas, resolven dúbidas, elaboran esquemas e preparan como explicarllo aos seus compañeiros de grupo base.',
+    phase2title: 'Volta ao grupo base',
+    phase2subtitle: 'Cada experto ensina a súa parte ao equipo. Xuntos constrúen o coñecemento completo.',
+    phase2banner: '<strong>Fase 3 – Volta ao grupo base:</strong> cada alumno volve ao seu grupo e explica o aprendido como experto. O equipo completa así o coñecemento global do tema.',
+    groupLabel: '🏠 Grupo {n}',
+    membersLabel: '{n} membros',
+    expertLabel: '🔬 Expertos: {name}',
+    studentsCount: '{n} alumnos',
+    baseGroupLabel: 'G.base {n}',
+    coExpertLabel: '★co-exp.',
+    linkInfo: 'Ver explicación da técnica',
+    exampleTopic: 'O aparello dixestivo',
+    exampleSubtopics: ['Boca e esófago', 'Estómago', 'Intestino delgado', 'Intestino groso'],
+  },
+  eu: {
+    title: 'Puzzlea – Jigsaw Teknika',
+    subtitle: 'Ikaskuntza kooperatiboa · Ikasle bakoitza funtsezko pieza bat da',
+    cardStudents: '👥 Ikasleak',
+    labelStudentsInput: 'Izen bat lerroko',
+    cardSubtopics: '📚 Azpigaiak',
+    labelSubtopicCount: 'Azpigai kopurua ',
+    labelSubtopicCountNote: '(= kide kopurua oinarri-taldeko)',
+    labelSubtopicNames: 'Azpigai bakoitzaren izena',
+    labelTopicName: 'Gai orokorra (aukerakoa)',
+    placeholderTopicName: 'Adib: Digestio-aparatua',
+    subtopicDefault: 'Azpigaia {n}',
+    btnLoadExample: 'Adibidea kargatu',
+    btnCreateGroups: '🧩 Taldeak osatu',
+    metaDefault: 'Taldeak ausaz osatzen dira azpigaien banaketa orekatua erabiliz.',
+    metaGroups: '{g} talde {ns} ikaslez.',
+    metaRemainder: ' {r} ikasle sobera → talde existenteetan ko-aditu gisa gehituko dira (★).',
+    errMinStudents: 'Gutxienez {ns} ikasle behar dituzu {ns} azpigaietarako.',
+    studentZero: '0 ikasle',
+    studentN: '{n} ikasle',
+    phase0label: 'Oinarri-taldeak',
+    phase1label: 'Aditu-taldeak',
+    phase2label: 'Oinarri-taldera itzulera',
+    timerMin: 'min',
+    timerStart: 'Hasi',
+    timerStop: 'Gelditu',
+    timerDone: 'Denbora!',
+    btnShuffle: '🔀 Ausaz banatu',
+    btnNext: 'Hurrengo fasea →',
+    btnFinish: '✓ Saioa amaitu',
+    btnPrint: '🖨️ Inprimatu',
+    btnNewSession: '↩ Saio berria',
+    phase0title: 'Oinarri-taldeak',
+    phase0subtitle: 'Ikasle bakoitzak bere azpigaia jasotzen du eta bere zatia modu indibidualean lantzen du',
+    phase0banner: '<strong>1. fasea – Oinarri-taldeak:</strong> materiala banatu. Ikasle bakoitzak bere azpigaia soilik prestatzen du (pieza-kolorez adierazita). Oraindik ez dute taldearekin partekatzen.',
+    phase1title: 'Aditu-taldeak',
+    phase1subtitle: 'Azpigai bera duten ikasleak elkartu, sakontzeko eta azalpena prestatzeko',
+    phase1banner: '<strong>2. fasea – Aditu-taldeak:</strong> kolore bereko ikasleak elkartu. Ideiak trukatu, zalantzak argitu, eskemak elaboratu eta nola azaldu prestatzen dute.',
+    phase2title: 'Oinarri-taldera itzulera',
+    phase2subtitle: 'Aditu bakoitzak bere zatia taldeari irakasten dio. Elkarrekin ezagutza osoa eraikitzen dute.',
+    phase2banner: '<strong>3. fasea – Oinarri-taldera itzulera:</strong> ikasle bakoitza bere taldera itzultzen da eta aditu gisa ikasitakoa azaltzen du. Taldeak gaiari buruzko ezagutza orokorra osatzen du.',
+    groupLabel: '🏠 Taldea {n}',
+    membersLabel: '{n} kide',
+    expertLabel: '🔬 Adituak: {name}',
+    studentsCount: '{n} ikasle',
+    baseGroupLabel: 'O.taldea {n}',
+    coExpertLabel: '★ko-adit.',
+    linkInfo: 'Teknikaren azalpena ikusi',
+    exampleTopic: 'Digestio-aparatua',
+    exampleSubtopics: ['Ahoa eta esofagoa', 'Urdaila', 'Heste mehea', 'Heste lodia'],
+  },
+  en: {
+    title: 'Jigsaw – Cooperative Learning',
+    subtitle: 'Cooperative learning · Every student is an essential piece',
+    cardStudents: '👥 Students',
+    labelStudentsInput: 'One name per line',
+    cardSubtopics: '📚 Subtopics',
+    labelSubtopicCount: 'Number of subtopics ',
+    labelSubtopicCountNote: '(= members per home group)',
+    labelSubtopicNames: 'Name of each subtopic',
+    labelTopicName: 'Overall topic (optional)',
+    placeholderTopicName: 'E.g.: The digestive system',
+    subtopicDefault: 'Subtopic {n}',
+    btnLoadExample: 'Load example',
+    btnCreateGroups: '🧩 Create groups',
+    metaDefault: 'Groups are formed randomly with balanced subtopic distribution.',
+    metaGroups: '{g} group{gs} of {ns} students.',
+    metaRemainder: ' {r} extra student{rs} → will be added as co-experts in existing groups (★).',
+    errMinStudents: 'You need at least {ns} students for {ns} subtopics.',
+    studentZero: '0 students',
+    studentN: '{n} student{s}',
+    phase0label: 'Home groups',
+    phase1label: 'Expert groups',
+    phase2label: 'Return to home group',
+    timerMin: 'min',
+    timerStart: 'Start',
+    timerStop: 'Stop',
+    timerDone: 'Time\'s up!',
+    btnShuffle: '🔀 Reshuffle randomly',
+    btnNext: 'Next phase →',
+    btnFinish: '✓ Finish session',
+    btnPrint: '🖨️ Print view',
+    btnNewSession: '↩ New session',
+    phase0title: 'Home groups',
+    phase0subtitle: 'Each student receives their subtopic and works on their part individually',
+    phase0banner: '<strong>Phase 1 – Home groups:</strong> distribute the material. Each student prepares only <em>their</em> subtopic (shown by the piece colour). They do not share with the group yet.',
+    phase1title: 'Expert groups',
+    phase1subtitle: 'Students with the same subtopic meet to deepen their knowledge and prepare their explanation',
+    phase1banner: '<strong>Phase 2 – Expert groups:</strong> students of the same colour come together. They share ideas, clarify doubts, build diagrams, and prepare how to explain the topic to their home group.',
+    phase2title: 'Return to home group',
+    phase2subtitle: 'Each expert teaches their part to the team. Together they build the complete knowledge.',
+    phase2banner: '<strong>Phase 3 – Return to home group:</strong> each student returns to their home group and shares what they learned as an expert. The team thus completes the global understanding of the topic.',
+    groupLabel: '🏠 Group {n}',
+    membersLabel: '{n} members',
+    expertLabel: '🔬 Experts: {name}',
+    studentsCount: '{n} students',
+    baseGroupLabel: 'H.group {n}',
+    coExpertLabel: '★co-exp.',
+    linkInfo: 'View technique explanation',
+    exampleTopic: 'The digestive system',
+    exampleSubtopics: ['Mouth & oesophagus', 'Stomach', 'Small intestine', 'Large intestine'],
+  },
+};
+
+// ── Language system ───────────────────────────────────────────────────────────
+let lang = detectLang();
+
+function detectLang() {
+  const saved = localStorage.getItem('jigsaw-lang');
+  if (saved && LANGS[saved]) return saved;
+  const code = (navigator.language || 'es').slice(0, 2).toLowerCase();
+  if (code === 'ca') return 'ca';
+  if (code === 'gl') return 'ga';
+  if (code === 'eu') return 'eu';
+  if (code === 'en') return 'en';
+  return 'es';
+}
+
+function t(key, vars = {}) {
+  const str = (LANGS[lang] && LANGS[lang][key]) || LANGS.es[key] || key;
+  return str.replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? vars[k] : ''));
+}
+
+function applyLang(code) {
+  lang = code;
+  localStorage.setItem('jigsaw-lang', code);
+  document.documentElement.lang = code === 'ga' ? 'gl' : code;
+  document.title = t('title');
+
+  // Highlight active button
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lang === code);
+  });
+
+  // Update all static i18n elements
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = t(el.dataset.i18nPh);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = t(el.dataset.i18nTitle);
+  });
+
+  // Re-render dynamic parts
+  initSubList();
+  updateSetupMeta();
+  if (document.getElementById('screen-main').classList.contains('active')) {
+    renderPhase();
+  }
+}
+
+// ── Palette ───────────────────────────────────────────────────────────────────
+const COLORS = [
+  { bg:'#e74c3c', light:'#fef2f2', text:'#991b1b' },
+  { bg:'#3b82f6', light:'#eff6ff', text:'#1e40af' },
+  { bg:'#22c55e', light:'#f0fdf4', text:'#166534' },
+  { bg:'#f59e0b', light:'#fffbeb', text:'#92400e' },
+  { bg:'#a855f7', light:'#faf5ff', text:'#6b21a8' },
+  { bg:'#06b6d4', light:'#ecfeff', text:'#155e75' },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let S = {
+  students: [],
+  subtopics: [],
+  topic: '',
+  baseGroups: [],
+  expertGroups: [],
+  phase: 0,
+  timer: { active: false, remaining: 0, handle: null },
+};
+
+// ── Setup helpers ─────────────────────────────────────────────────────────────
+function initSubList() {
+  const n = parseInt(document.getElementById('subtopic-count').value) || 4;
+  const list = document.getElementById('subtopics-list');
+  const prev = [...list.querySelectorAll('input')].map(i => i.value);
+  list.innerHTML = '';
+  for (let i = 0; i < n; i++) {
+    const c = COLORS[i];
+    const row = document.createElement('div');
+    row.className = 'subtopic-item';
+    const defaultName = t('subtopicDefault', { n: i + 1 });
+    row.innerHTML = `<div class="subtopic-dot" style="background:${c.bg}"></div>
+      <input type="text" value="${prev[i] || defaultName}" placeholder="${defaultName}">`;
+    list.appendChild(row);
+  }
+}
+
+function changeSubCount(d) {
+  const el = document.getElementById('subtopic-count');
+  el.value = Math.max(2, Math.min(6, parseInt(el.value) + d));
+  initSubList();
+  updateSetupMeta();
+}
+
+function clampSubCount() {
+  const el = document.getElementById('subtopic-count');
+  el.value = Math.max(2, Math.min(6, parseInt(el.value) || 4));
+  initSubList();
+  updateSetupMeta();
+}
+
+function updateSetupMeta() {
+  const n = document.getElementById('students-input').value
+    .split('\n').map(s => s.trim()).filter(Boolean).length;
+
+  // Student count label
+  document.getElementById('student-count').textContent =
+    n === 0 ? t('studentZero') : t('studentN', { n, s: n !== 1 ? 's' : '' });
+
+  const ns = parseInt(document.getElementById('subtopic-count').value) || 4;
+  const meta = document.getElementById('setup-meta');
+  if (n >= ns) {
+    const g = Math.floor(n / ns);
+    const r = n % ns;
+    let msg = t('metaGroups', { g, gs: g !== 1 ? 's' : '', ns });
+    if (r > 0) msg += t('metaRemainder', { r, rs: r !== 1 ? 's' : '' });
+    meta.textContent = msg;
+  } else {
+    meta.textContent = t('metaDefault');
+  }
+}
+
+document.getElementById('students-input').addEventListener('input', updateSetupMeta);
+
+function loadExample() {
+  document.getElementById('students-input').value =
+    'Ana García\nLuis Martínez\nMaría López\nCarlos Ruiz\nSara González\nPedro Jiménez\nLaura Sánchez\nMiguel Torres\nElena Ramírez\nDavid Flores\nSofía Herrero\nPablo Moreno';
+  document.getElementById('subtopic-count').value = 4;
+  document.getElementById('topic-name').value = t('exampleTopic');
+  initSubList();
+  const inputs = document.querySelectorAll('#subtopics-list input');
+  const subs = LANGS[lang].exampleSubtopics;
+  inputs.forEach((inp, i) => { if (subs[i]) inp.value = subs[i]; });
+  updateSetupMeta();
+}
+
+// ── Group formation ───────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function formGroups() {
+  const ns = S.subtopics.length;
+  const students = shuffle(S.students);
+  const numGroups = Math.floor(students.length / ns);
+  S.baseGroups = Array.from({ length: numGroups }, () => []);
+
+  for (let i = 0; i < numGroups * ns; i++) {
+    const g = Math.floor(i / ns);
+    const si = i % ns;
+    S.baseGroups[g].push({ name: students[i], subtopicIdx: si, baseGroupIdx: g });
+  }
+  for (let r = numGroups * ns; r < students.length; r++) {
+    const idx = r - numGroups * ns;
+    const g = idx % numGroups;
+    const si = idx % ns;
+    S.baseGroups[g].push({ name: students[r], subtopicIdx: si, baseGroupIdx: g, coExpert: true });
+  }
+
+  S.expertGroups = Array.from({ length: ns }, (_, si) =>
+    S.baseGroups.flatMap(g => g.filter(m => m.subtopicIdx === si))
+  );
+}
+
+function createGroups() {
+  const students = document.getElementById('students-input').value
+    .split('\n').map(s => s.trim()).filter(Boolean);
+  const ns = parseInt(document.getElementById('subtopic-count').value);
+  const subtopics = [...document.querySelectorAll('#subtopics-list input')]
+    .map((el, i) => el.value.trim() || t('subtopicDefault', { n: i + 1 }));
+  const topic = document.getElementById('topic-name').value.trim();
+
+  const errEl = document.getElementById('setup-error');
+  if (students.length < ns) {
+    errEl.textContent = t('errMinStudents', { ns });
+    errEl.style.display = 'block';
+    return;
+  }
+  errEl.style.display = 'none';
+
+  S.students = students;
+  S.subtopics = subtopics;
+  S.topic = topic;
+  S.phase = 0;
+  formGroups();
+  showScreen('main');
+  renderPhase();
+}
+
+function shuffleGroups() {
+  stopTimer();
+  formGroups();
+  renderGroups();
+}
+
+// ── Rendering ─────────────────────────────────────────────────────────────────
+function pieceSVG(color, size = 26) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M10,10 L40,10 C40,2 44,0 50,0 C56,0 60,2 60,10 L90,10 L90,40
+             C98,40 100,44 100,50 C100,56 98,60 90,60 L90,90 L60,90
+             C60,98 56,100 50,100 C44,100 40,98 40,90 L10,90 L10,60
+             C2,60 0,56 0,50 C0,44 2,40 10,40 Z" fill="${color}"/>
+  </svg>`;
+}
+
+function renderLegend() {
+  const topicHtml = S.topic ? `<span class="legend-label">📖 ${S.topic}:</span>` : '';
+  const items = S.subtopics.map((name, i) => {
+    const c = COLORS[i];
+    return `<span class="legend-item" style="background:${c.light};color:${c.text}">
+      <span class="legend-pip" style="background:${c.bg}"></span>${name}
+    </span>`;
+  }).join('');
+  document.getElementById('legend').innerHTML = topicHtml + items;
+}
+
+function renderPhase() {
+  const phases = [
+    { title: t('phase0title'), subtitle: t('phase0subtitle'), banner: t('phase0banner') },
+    { title: t('phase1title'), subtitle: t('phase1subtitle'), banner: t('phase1banner') },
+    { title: t('phase2title'), subtitle: t('phase2subtitle'), banner: t('phase2banner') },
+  ];
+  const p = phases[S.phase];
+
+  for (let i = 0; i < 3; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.className = 'phase-step' + (i === S.phase ? ' active' : i < S.phase ? ' done' : '');
+  }
+
+  document.getElementById('content-title').textContent = p.title;
+  document.getElementById('content-subtitle').textContent = p.subtitle;
+  document.getElementById('info-banner').innerHTML = p.banner;
+
+  const btn = document.getElementById('btn-next');
+  if (S.phase === 2) {
+    btn.textContent = t('btnFinish');
+    btn.className = 'btn btn-success';
+  } else {
+    btn.textContent = t('btnNext');
+    btn.className = 'btn btn-primary';
+  }
+
+  renderLegend();
+  renderGroups();
+  resetTimerDisplay();
+}
+
+function renderGroups() {
+  const grid = document.getElementById('groups-grid');
+  grid.className = 'groups-grid anim';
+  void grid.offsetWidth;
+
+  if (S.phase === 0 || S.phase === 2) {
+    const headBg = S.phase === 2
+      ? 'linear-gradient(135deg,#1e8449,#27ae60)'
+      : 'linear-gradient(135deg,#1a2e4a,#2d4a7a)';
+
+    grid.innerHTML = S.baseGroups.map((group, gi) => {
+      const chips = group.map(m => {
+        const c = COLORS[m.subtopicIdx];
+        const coTag = m.coExpert
+          ? `<span class="student-badge" style="background:#f59e0b;color:white">${t('coExpertLabel')}</span>`
+          : '';
+        return `<div class="student-chip" style="background:${c.light};border-left-color:${c.bg}">
+          ${pieceSVG(c.bg)}
+          <div class="chip-content">
+            <span class="student-name">${m.name}</span>
+            <div class="chip-badges">
+              <span class="student-badge" style="background:${c.bg};color:white">${S.subtopics[m.subtopicIdx]}</span>
+              ${coTag}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      return `<div class="group-card">
+        <div class="group-card-head" style="background:${headBg}">
+          <span>${t('groupLabel', { n: gi + 1 })}</span>
+          <span class="count">${t('membersLabel', { n: group.length })}</span>
+        </div>
+        <div class="group-card-body">${chips}</div>
+      </div>`;
+    }).join('');
+
+  } else {
+    grid.innerHTML = S.expertGroups.map((group, si) => {
+      const c = COLORS[si];
+      const chips = group.map(m => {
+        const coTag = m.coExpert
+          ? `<span class="student-badge" style="background:#f59e0b;color:white">${t('coExpertLabel')}</span>`
+          : '';
+        return `<div class="student-chip" style="background:${c.light};border-left-color:${c.bg}">
+          ${pieceSVG(c.bg)}
+          <div class="chip-content">
+            <span class="student-name">${m.name}</span>
+            <div class="chip-badges">
+              <span class="student-badge" style="background:rgba(0,0,0,.12);color:${c.text}">${t('baseGroupLabel', { n: m.baseGroupIdx + 1 })}</span>
+              ${coTag}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      return `<div class="group-card">
+        <div class="group-card-head" style="background:${c.bg}">
+          <span>${t('expertLabel', { name: S.subtopics[si] })}</span>
+          <span class="count">${t('studentsCount', { n: group.length })}</span>
+        </div>
+        <div class="group-card-body">${chips}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function goToPhase(p) { stopTimer(); S.phase = p; renderPhase(); }
+
+function nextPhase() {
+  stopTimer();
+  if (S.phase < 2) { S.phase++; renderPhase(); }
+  else backToSetup();
+}
+
+// ── Timer ─────────────────────────────────────────────────────────────────────
+function startTimer() {
+  if (S.timer.active) return;
+  const mins = parseInt(document.getElementById('timer-minutes').value) || 10;
+  S.timer.remaining = mins * 60;
+  S.timer.active = true;
+  document.getElementById('btn-play').disabled = true;
+  S.timer.handle = setInterval(tickTimer, 1000);
+  tickTimer();
+}
+
+function tickTimer() {
+  if (S.timer.remaining > 0) S.timer.remaining--;
+  const m = Math.floor(S.timer.remaining / 60);
+  const s = S.timer.remaining % 60;
+  const mins = parseInt(document.getElementById('timer-minutes').value) || 10;
+  const el = document.getElementById('timer-display');
+  el.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const ratio = S.timer.remaining / (mins * 60);
+  el.className = 'timer-display' +
+    (S.timer.remaining === 0 ? ' done' : ratio < 0.1 ? ' danger' : ratio < 0.25 ? ' warn' : '');
+  if (S.timer.remaining === 0) {
+    clearInterval(S.timer.handle);
+    S.timer.active = false;
+    document.getElementById('btn-play').disabled = false;
+    el.textContent = t('timerDone');
+  }
+}
+
+function stopTimer() {
+  clearInterval(S.timer.handle);
+  S.timer.handle = null;
+  S.timer.active = false;
+  document.getElementById('btn-play').disabled = false;
+  resetTimerDisplay();
+}
+
+function resetTimerDisplay() {
+  if (S.timer.active) return;
+  const mins = parseInt(document.getElementById('timer-minutes').value) || 10;
+  const el = document.getElementById('timer-display');
+  el.textContent = `${String(mins).padStart(2,'0')}:00`;
+  el.className = 'timer-display';
+}
+
+// ── Utils ─────────────────────────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${id}`).classList.add('active');
+}
+
+function backToSetup() {
+  stopTimer();
+  S = { students: [], subtopics: [], topic: '', baseGroups: [], expertGroups: [], phase: 0,
+        timer: { active: false, remaining: 0, handle: null } };
+  document.getElementById('students-input').value = '';
+  document.getElementById('topic-name').value = '';
+  document.getElementById('subtopic-count').value = 4;
+  document.getElementById('setup-error').style.display = 'none';
+  initSubList();
+  updateSetupMeta();
+  showScreen('setup');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+applyLang(lang);
+</script>
+</body>
+</html>
