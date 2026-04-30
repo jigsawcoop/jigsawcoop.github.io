@@ -254,11 +254,23 @@
       .app-header { flex-wrap: wrap; }
     }
 
+    /* ── Footer ──────────────────────────────────────────────── */
+    .app-footer {
+      text-align: center; padding: 1.25rem 2rem;
+      font-size: 0.8rem; color: var(--text-muted);
+      border-top: 1px solid var(--border); margin-top: 2rem;
+      display: flex; justify-content: center; align-items: center;
+      gap: 0.6rem; flex-wrap: wrap;
+    }
+    .app-footer a { color: var(--text-muted); text-decoration: none; }
+    .app-footer a:hover { color: var(--text); text-decoration: underline; }
+    .footer-sep { opacity: 0.4; }
+
     /* ── Print ───────────────────────────────────────────────── */
     @media print {
       body { background: white; }
       .app-header, .phase-bar, .action-bar, .info-banner,
-      .content-header .btn, #btn-shuffle { display: none !important; }
+      .content-header .btn, #btn-shuffle, .app-footer { display: none !important; }
       .container { padding: 0; max-width: 100%; }
       .groups-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
       .group-card { box-shadow: none; border: 1px solid #ddd; break-inside: avoid; }
@@ -391,6 +403,14 @@
 
 </div>
 
+<footer class="app-footer">
+  <span>© <a href="https://bilateria.org" target="_blank" rel="noopener">Juan José de Haro</a></span>
+  <span class="footer-sep">·</span>
+  <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPLv3</a>
+  <span class="footer-sep">·</span>
+  <a href="https://github.com/jigsawcoop/jigsawcoop.github.io/issues" target="_blank" rel="noopener" data-i18n="footerIssues"></a>
+</footer>
+
 <script>
 // ── Translations ──────────────────────────────────────────────────────────────
 const LANGS = {
@@ -444,6 +464,7 @@ const LANGS = {
     linkInfo: 'Ver explicación de la técnica',
     exampleTopic: 'El aparato digestivo',
     exampleSubtopics: ['Boca y esófago', 'Estómago', 'Intestino delgado', 'Intestino grueso'],
+    footerIssues: 'Errores y sugerencias',
   },
   ca: {
     title: 'Trencaclosques – Tècnica Jigsaw',
@@ -495,6 +516,7 @@ const LANGS = {
     linkInfo: 'Veure explicació de la tècnica',
     exampleTopic: 'El sistema digestiu',
     exampleSubtopics: ['Boca i esòfag', 'Estómac', 'Intestí prim', 'Intestí gros'],
+    footerIssues: 'Errors i suggeriments',
   },
   ga: {
     title: 'Crebacabezas – Técnica Jigsaw',
@@ -546,6 +568,7 @@ const LANGS = {
     linkInfo: 'Ver explicación da técnica',
     exampleTopic: 'O aparello dixestivo',
     exampleSubtopics: ['Boca e esófago', 'Estómago', 'Intestino delgado', 'Intestino groso'],
+    footerIssues: 'Erros e suxestións',
   },
   eu: {
     title: 'Puzzlea – Jigsaw Teknika',
@@ -597,6 +620,7 @@ const LANGS = {
     linkInfo: 'Teknikaren azalpena ikusi',
     exampleTopic: 'Digestio-aparatua',
     exampleSubtopics: ['Ahoa eta esofagoa', 'Urdaila', 'Heste mehea', 'Heste lodia'],
+    footerIssues: 'Akatsak eta iradokizunak',
   },
   en: {
     title: 'Jigsaw – Cooperative Learning',
@@ -648,6 +672,7 @@ const LANGS = {
     linkInfo: 'View technique explanation',
     exampleTopic: 'The digestive system',
     exampleSubtopics: ['Mouth & oesophagus', 'Stomach', 'Small intestine', 'Large intestine'],
+    footerIssues: 'Bugs and suggestions',
   },
 };
 
